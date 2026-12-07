@@ -19,7 +19,6 @@
             align-items: center;
             min-height: 100vh;
             background: #1a3b2b;
-            background-image: radial-gradient(circle at 20% 30%, #2d6a4f 0%, #1b4b3a 70%);
             padding: 16px;
         }
 
@@ -37,7 +36,7 @@
             border-radius: 24px;
             box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.7), 0 10px 20px black;
             cursor: none;
-            background: #1f4d2b; /* fallback, but we'll draw jungle */
+            background: #1f4d2b; /* fallback */
         }
 
         .status-bar {
@@ -139,6 +138,7 @@
         const sentenceHint = document.getElementById('sentenceHint');
 
         // ---------- 游戏配置 ----------
+        // 句子池
         const SENTENCES = [
             { text: '我听了一首不错的歌曲。', chars: ['我','听','了','一','首','不','错','的','歌','曲','。'] },
             { text: '我没有买苹果。', chars: ['我','没','有','买','苹','果','。'] },
@@ -146,33 +146,25 @@
             { text: '我穿了一件漂亮的衣服。', chars: ['我','穿','了','一','件','漂','亮','的','衣','服','。'] }
         ];
 
-        // 干扰字（不会出现在答案中，但可能和答案字相似）
-        const DISTRACTORS = ['他', '她', '它', '们', '的', '地', '得', '大', '小', '多', '少', '红', '绿', '跑', '跳', '吃', '喝', '玩', '乐', '书', '笔', '包', '鞋', '帽', '花', '草', '树', '鸟', '鱼', '虫', '山', '水', '天', '云', '雨', '风', '雪', '日', '月', '星', '光', '火', '石', '土', '木', '金', '春', '夏', '秋', '冬', '早', '晚', '快', '慢', '高', '矮', '长', '短', '新', '旧', '好', '坏', '美', '丑', '甜', '苦', '酸', '辣'];
+        // 干扰字池（不会出现在任何句子中，但与句子用字相似或为常见字）
+        const DISTRACTORS = ['他', '她', '它', '们', '地', '得', '大', '小', '多', '少', '红', '绿', '跑', '跳', '吃', '喝', '玩', '乐', '书', '笔', '包', '鞋', '帽', '花', '草', '树', '鸟', '鱼', '虫', '山', '水', '天', '云', '雨', '风', '雪', '日', '月', '星', '光', '火', '石', '土', '木', '金', '春', '夏', '秋', '冬', '早', '晚', '快', '慢', '高', '矮', '长', '短', '新', '旧', '好', '坏', '美', '丑', '甜', '苦', '酸', '辣'];
 
-        // 地图与物理参数
-        const TILE_SIZE = 40; // 用于网格移动，不是必须，但移动步长
+        const TILE_SIZE = 40;
         const PLAYER_SIZE = 36;
         const ITEM_SIZE = 36;
-        const COLLECT_DIST = 36; // 收集距离
+        const COLLECT_DIST = 38; // 收集距离
 
         // 玩家
-        let player = {
-            x: 100,
-            y: 300,
-            speed: 5
-        };
+        let player = { x: 100, y: 300, speed: 5 };
 
         // 当前游戏状态
         let currentLevel = 0;          // 0~3
         let currentSentence = SENTENCES[0];
-        let targetChars = [];           // 当前句子所需字符（去重? 但句子可能有重复字，比如“我”，需要区分，用索引存储）
-        // 但我们用对象数组存储地上物品，每个物品有字符以及是否已被收集
+        let targetChars = currentSentence.chars;
         let items = [];                // { x, y, char, collected, id, isTarget }
-        let collectedIndices = [];      // 收集顺序（用于连词成句），存字符本身？但可能重复，存item的id更准。
-        // 实际我们用 collectedItems 存储收集到的物品对象(按收集顺序)
-        let collectedItems = [];
+        let collectedItems = [];       // 已收集的物品对象（按收集顺序）
         let score = 0;
-        let gameCompleted = false;      // 是否所有句子完成
+        let gameCompleted = false;
 
         // 按键状态
         const keys = {
@@ -188,30 +180,28 @@
             return arr;
         }
 
-        // 生成当前关卡的地上物品（包括目标字符和干扰字符）
+        // 生成当前关卡的地上物品
+        // 重要：不按顺序生成，而是随机打乱，同时保证足够的目标字符
         function generateItemsForLevel(level) {
             const sentence = SENTENCES[level];
-            const targetChars = sentence.chars; // 包含标点
+            const targetCharsList = sentence.chars; // 包含标点
+
             const newItems = [];
 
-            // 1. 目标字符: 每个字符生成一个物品 (保持原始顺序, 但随机位置)
-            //   但如果有重复字符, 例如“我”，我们为每个出现生成一个物品，这样收集时才能按顺序
-            //   所以直接遍历 targetChars 为每个字符生成一个物品
-            for (let i = 0; i < targetChars.length; i++) {
+            // 1. 目标字符: 为每个字符生成一个物品，但位置随机
+            for (let i = 0; i < targetCharsList.length; i++) {
                 newItems.push({
-                    char: targetChars[i],
+                    char: targetCharsList[i],
                     isTarget: true,
-                    targetIndex: i,    // 用于帮助判断收集顺序？但不需要，收集顺序由玩家决定
                     collected: false,
                     id: `target-${level}-${i}-${Date.now()}-${Math.random()}`
                 });
             }
 
-            // 2. 干扰字符: 生成大约 8~12 个, 从 DISTRACTORS 中随机选, 且不能和当前句子的字完全一样(但可以一样? 防止混淆我们尽量不相同)
-            //    但目标字符本身可以重复，但为了不干扰辨识，让干扰字与目标字不相同(标点除外)
-            const targetSet = new Set(targetChars);
+            // 2. 干扰字符: 生成大约 10~14 个
+            const targetSet = new Set(targetCharsList);
             const availableDistractors = DISTRACTORS.filter(ch => !targetSet.has(ch));
-            const distractorCount = 8 + Math.floor(Math.random() * 5); // 8~12
+            const distractorCount = 10 + Math.floor(Math.random() * 5); // 10~14
             for (let i = 0; i < distractorCount; i++) {
                 const randomIndex = Math.floor(Math.random() * availableDistractors.length);
                 newItems.push({
@@ -222,23 +212,25 @@
                 });
             }
 
-            // 3. 随机分配位置, 并确保物品不重叠, 且不与玩家初始位置重叠过多
+            // 3. 随机位置分配，保证不重叠，且不靠近玩家出生点 (100,300)
             const padding = 60;
             const minX = 80, maxX = canvas.width - 80;
             const minY = 80, maxY = canvas.height - 80;
             const placedPositions = [];
-
-            // 玩家初始位置 (固定)
             const playerStartX = 100, playerStartY = 300;
+
+            // 打乱物品数组，使得位置分配更随机
+            shuffleArray(newItems);
 
             newItems.forEach(item => {
                 let attempts = 0;
                 let placed = false;
-                while (!placed && attempts < 200) {
+                while (!placed && attempts < 300) {
                     const x = minX + Math.random() * (maxX - minX);
                     const y = minY + Math.random() * (maxY - minY);
-                    // 与玩家起始位置保持距离
-                    if (Math.hypot(x - playerStartX, y - playerStartY) < 120) {
+
+                    // 远离玩家出生点
+                    if (Math.hypot(x - playerStartX, y - playerStartY) < 130) {
                         attempts++;
                         continue;
                     }
@@ -252,7 +244,6 @@
                     }
                     attempts++;
                 }
-                // 实在放不下就随机位置，忽略重叠 (几乎不会)
                 if (!placed) {
                     item.x = minX + Math.random() * (maxX - minX);
                     item.y = minY + Math.random() * (maxY - minY);
@@ -266,15 +257,13 @@
         function loadLevel(level) {
             currentLevel = level;
             currentSentence = SENTENCES[level];
+            targetChars = currentSentence.chars;
             sentenceHint.textContent = currentSentence.text;
 
-            // 重置收集状态
             collectedItems = [];
-            // 玩家位置重置(稍微变一下, 但不要挡住物品)
             player.x = 100;
             player.y = 300;
 
-            // 生成物品
             items = generateItemsForLevel(level);
         }
 
@@ -286,88 +275,107 @@
             loadLevel(0);
         }
 
-        // 检查是否所有目标物品都被收集
-        function allTargetCollected() {
-            return items.filter(it => it.isTarget).every(it => it.collected);
+        // 检查当前收集到的字是否能组成一个完整的正确句子
+        function checkForCompleteSentence() {
+            // 目标字符列表（每个字符都需要一个，包括重复字）
+            const requiredChars = [...currentSentence.chars];
+            // 已收集的目标字（按收集顺序）
+            const collectedChars = collectedItems.filter(it => it.isTarget).map(it => it.char);
+
+            // 如果收集的数量少于句子长度，不可能完成
+            if (collectedChars.length < requiredChars.length) return false;
+
+            // 检查已收集的目标字是否完全匹配句子（不考虑顺序，只考虑多重集合相等）
+            // 由于我们允许多收集目标字（但每个目标字只有一个物品，所以收集数最多等于目标字数）
+            // 但有可能收集了所有目标字但顺序不对，这里我们要求“捡到一个正确句子”，
+            // 即：只要收集到的目标字集合与句子字符集合完全一致（忽略顺序），就算完成
+            // 因为玩家是乱序捡的，只要集齐了所有字，就是完成
+            // 但注意：如果句子有重复字，比如“我”，两个“我”物品都必须收集。
+            // 由于每个目标字物品只有一个，所以收集齐所有目标字必然满足多重集合相等。
+
+            // 但也要考虑玩家可能没有收集全部目标字，却收集了干扰字（干扰字不会被捡起，所以collectedItems里只有目标字）
+            // 因此只需判断 collectedItems.filter(isTarget).length === requiredChars.length
+            // 并且这些字符的多重集合等于 requiredChars
+
+            const targetCollected = collectedItems.filter(it => it.isTarget);
+
+            // 数量必须完全一致
+            if (targetCollected.length !== requiredChars.length) return false;
+
+            // 检查多重集合是否相等（因为字符可能有重复）
+            const charCountMap = new Map();
+            requiredChars.forEach(ch => charCountMap.set(ch, (charCountMap.get(ch) || 0) + 1));
+
+            for (let item of targetCollected) {
+                const ch = item.char;
+                if (!charCountMap.has(ch)) return false;
+                const count = charCountMap.get(ch);
+                if (count === 0) return false;
+                charCountMap.set(ch, count - 1);
+            }
+
+            // 所有计数应为0
+            for (let count of charCountMap.values()) {
+                if (count !== 0) return false;
+            }
+
+            return true;
         }
 
-        // 收集物品 (范围检测)
+        // 处理收集到物品的逻辑
+        function handleCollect(item) {
+            // 如果是干扰字，不捡起（但我们在tryCollect里已经过滤了）
+            if (!item.isTarget) return false;
+
+            // 标记为已收集
+            item.collected = true;
+            collectedItems.push(item);
+
+            // 检查是否完成句子
+            if (checkForCompleteSentence()) {
+                // 句子完成！
+                score += 2;
+                scoreSpan.textContent = score;
+
+                // 检查是否还有下一关
+                if (currentLevel < SENTENCES.length - 1) {
+                    // 显示成功提示，然后加载下一关
+                    sentenceHint.textContent = '✓ 正确！ +2分';
+                    setTimeout(() => {
+                        loadLevel(currentLevel + 1);
+                    }, 600);
+                } else {
+                    // 游戏完成
+                    gameCompleted = true;
+                    sentenceHint.textContent = '🎉 恭喜！所有句子完成！ 🎉';
+                }
+                return true;
+            }
+            return true;
+        }
+
+        // 尝试收集物品（范围检测）
         function tryCollect() {
             if (gameCompleted) return;
 
             for (let item of items) {
                 if (item.collected) continue;
+                // 只捡目标字，干扰字不捡
+                if (!item.isTarget) continue;
+
                 const dx = player.x - item.x;
                 const dy = player.y - item.y;
                 const dist = Math.hypot(dx, dy);
                 if (dist < COLLECT_DIST) {
-                    // 收集！
-                    item.collected = true;
-                    collectedItems.push(item);
-
-                    // 如果收集的是目标字符，检查顺序是否正确 (仅用于提示，但不扣分，但按句子顺序收集会容易)
-                    // 但我们不强制按顺序收集，只是最后连词成句时才判断
-
-                    // 检查是否所有目标物品都收集了，如果是，则验证句子
-                    if (allTargetCollected()) {
-                        const isCorrect = checkCollectedSequence();
-                        if (isCorrect) {
-                            // 加分，进入下一关
-                            score += 2;
-                            scoreSpan.textContent = score;
-                            if (currentLevel < SENTENCES.length - 1) {
-                                // 延迟一点加载下一关，让玩家看到成功反馈
-                                setTimeout(() => {
-                                    loadLevel(currentLevel + 1);
-                                }, 300);
-                            } else {
-                                // 游戏完成
-                                gameCompleted = true;
-                                sentenceHint.textContent = '🎉 恭喜！所有句子完成！ 🎉';
-                            }
-                        } else {
-                            // 顺序不对，给出提示，但是不清空物品，让玩家可以继续调整? 但物品已经全收集了
-                            // 这种情况下，玩家需要重新收集，所以我们把物品重置? 更合理: 将非目标物品保留? 但已经全收集。
-                            // 简单做法：重置本关物品（重新生成），但分数不变，也不扣分
-                            // 为了让玩家可以重试，不惩罚，但重置本关(重新布局)
-                            // 注意：如果重置了，collectedItems清空，物品重新分布
-                            // 给出提示
-                            sentenceHint.textContent = '顺序不对，再试一次吧！';
-                            setTimeout(() => {
-                                // 重置当前关卡物品，但玩家位置不变？
-                                // 但为了清楚，重新生成物品
-                                items = generateItemsForLevel(currentLevel);
-                                collectedItems = [];
-                                // 但句子提示恢复
-                                sentenceHint.textContent = currentSentence.text;
-                                // 玩家位置不动
-                            }, 800);
-                        }
-                    }
-                    break; // 一次只收集一个（但可能同时碰到多个？但我们只收集一个避免多收）
+                    handleCollect(item);
+                    break; // 一次只收集一个
                 }
             }
-        }
-
-        // 检查收集到的目标字符顺序是否与句子一致
-        function checkCollectedSequence() {
-            // 获取所有已收集的目标物品（按收集顺序）
-            const collectedTargets = collectedItems.filter(it => it.isTarget);
-            // 应该与句子字符数组完全匹配
-            const targetChars = currentSentence.chars;
-            if (collectedTargets.length !== targetChars.length) return false;
-
-            for (let i = 0; i < targetChars.length; i++) {
-                if (collectedTargets[i].char !== targetChars[i]) {
-                    return false;
-                }
-            }
-            return true;
         }
 
         // ---------- 绘制部分 (纯丛林风格，无灌木丛，用树木、藤蔓、石头、蘑菇装饰) ----------
         function drawBackground() {
-            // 底色深绿渐变
+            // 底色深绿渐变（不闪烁，固定绘制）
             const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
             grad.addColorStop(0, '#1e4d2b');
             grad.addColorStop(0.5, '#2a6e3a');
@@ -405,32 +413,42 @@
             }
             ctx.restore();
 
-            // 地衣/苔藓 (小圆点)
+            // 地衣/苔藓 (小圆点，固定位置，通过种子保证每帧一致，避免闪烁)
+            // 使用固定种子的伪随机，这里简单起见，改为固定位置绘制一些点
             ctx.fillStyle = '#6e8b4b';
+            ctx.globalAlpha = 0.25;
             for (let i = 0; i < 200; i++) {
+                // 使用确定性伪随机 (基于i)
+                const x = (i * 137.5) % canvas.width;
+                const y = (i * 279.3) % canvas.height;
+                const r = 3 + (i % 10);
                 ctx.beginPath();
-                ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, 3 + Math.random() * 8, 0, 2 * Math.PI);
-                ctx.globalAlpha = 0.2 + Math.random() * 0.2;
+                ctx.arc(x, y, r, 0, 2 * Math.PI);
                 ctx.fill();
             }
             ctx.globalAlpha = 1.0;
 
-            // 画一些藤蔓 (线条)
+            // 画一些藤蔓 (线条，固定)
             ctx.strokeStyle = '#3e6b2b';
             ctx.lineWidth = 3;
             ctx.globalAlpha = 0.3;
             for (let i = 0; i < 15; i++) {
+                const startX = (i * 97) % canvas.width;
                 ctx.beginPath();
-                ctx.moveTo(Math.random() * canvas.width, 0);
-                ctx.bezierCurveTo(Math.random() * canvas.width, 200, Math.random() * canvas.width, 400, Math.random() * canvas.width, canvas.height);
+                ctx.moveTo(startX, 0);
+                ctx.bezierCurveTo(
+                    (startX + 150) % canvas.width, 200,
+                    (startX + 300) % canvas.width, 400,
+                    (startX + 450) % canvas.width, canvas.height
+                );
                 ctx.stroke();
             }
             ctx.globalAlpha = 1.0;
 
-            // 画些小石头/蘑菇 (不画灌木丛)
+            // 画些小石头/蘑菇 (固定位置)
             for (let i = 0; i < 40; i++) {
-                const x = Math.random() * canvas.width;
-                const y = Math.random() * canvas.height;
+                const x = (i * 173) % canvas.width;
+                const y = (i * 251) % canvas.height;
                 ctx.fillStyle = i % 3 === 0 ? '#b87333' : '#8b5a2b';
                 ctx.beginPath();
                 ctx.ellipse(x, y, 6, 4, 0, 0, Math.PI * 2);
@@ -449,8 +467,7 @@
                 const x = item.x;
                 const y = item.y;
 
-                // 根据是否是目标字，稍微不同风格
-                // 底色: 所有物品用树叶/木牌风格
+                // 绘制物品
                 ctx.save();
                 ctx.shadowColor = '#00000060';
                 ctx.shadowBlur = 10;
@@ -487,7 +504,6 @@
         }
 
         function drawPlayer() {
-            // 探险者：简单圆+帽子+胡子，像个探险家
             const x = player.x;
             const y = player.y;
             ctx.save();
@@ -555,7 +571,7 @@
         }
 
         function drawHUD() {
-            // 显示已收集顺序的提示 (小字在左上角)
+            // 显示已收集的字（按收集顺序）
             ctx.save();
             ctx.font = '16px "Segoe UI", "Comic Sans MS", cursive';
             ctx.fillStyle = '#f0e6c5';
@@ -565,7 +581,7 @@
             ctx.shadowOffsetY = 2;
             ctx.textAlign = 'left';
             ctx.textBaseline = 'top';
-            const collectedStr = collectedItems.map(it => it.char).join('');
+            const collectedStr = collectedItems.filter(it => it.isTarget).map(it => it.char).join('');
             ctx.fillText('已收集: ' + (collectedStr || '无'), 20, 20);
             ctx.restore();
         }
@@ -585,7 +601,6 @@
                 dx = dx / len * player.speed;
                 dy = dy / len * player.speed;
 
-                // 边界限制
                 let newX = player.x + dx;
                 let newY = player.y + dy;
                 newX = Math.max(PLAYER_SIZE/2, Math.min(canvas.width - PLAYER_SIZE/2, newX));
@@ -594,22 +609,14 @@
                 player.x = newX;
                 player.y = newY;
 
-                // 尝试收集
                 tryCollect();
             }
         }
 
         function render() {
-            // 背景
             drawBackground();
-
-            // 物品
             drawItems();
-
-            // 玩家
             drawPlayer();
-
-            // HUD 信息
             drawHUD();
         }
 
@@ -634,19 +641,16 @@
             }
         });
 
-        // 防止页面滚动
         window.addEventListener('keydown', (e) => {
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
                 e.preventDefault();
             }
         }, { passive: false });
 
-        // 重置按钮
         document.getElementById('resetBtn').addEventListener('click', () => {
             resetGame();
         });
 
-        // 初始化
         function init() {
             resetGame();
             gameLoop();
@@ -654,7 +658,6 @@
 
         init();
 
-        // 窗口失去焦点时重置按键状态
         window.addEventListener('blur', () => {
             for (let k in keys) keys[k] = false;
         });

@@ -230,7 +230,7 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     
-    // 【已修正】换回您最初指定的四个句子
+    // 【已确认替换】用户指定的四个句子
     const SENTENCES = [
         { text: '我听了一首不错的歌曲。', chars: ['我', '听', '了', '一', '首', '不', '错', '的', '歌', '曲', '。'] },
         { text: '我没有买苹果。', chars: ['我', '没', '有', '买', '苹', '果', '。'] },
@@ -261,7 +261,6 @@
     function initSlots() {
         const container = document.getElementById('slotsContainer');
         container.innerHTML = '';
-        // 对于较长的句子，会自动缩小槽位大小，这里用CSS动态调整
         const gap = currentSentence.chars.length > 9 ? '4px' : '8px';
         container.style.gap = gap;
         
@@ -285,7 +284,6 @@
         const targetChars = currentSentence.chars;
         const allChars = [...targetChars];
 
-        // 干扰字数量根据目标字数动态调整
         const distractorCount = Math.max(12, targetChars.length + 5);
         for (let i = 0; i < distractorCount; i++) {
             allChars.push(DISTRACTORS[Math.floor(Math.random() * DISTRACTORS.length)]);
@@ -351,7 +349,7 @@
             const dist = Math.hypot(player.x - item.x, player.y - item.y);
             
             if (dist < COLLECT_DIST) {
-                // 如果碰到的是当前需要的正确字
+                // 碰到当前需要的正确字才捡
                 if (item.char === nextRequiredChar) {
                     item.collected = true;
                     collectedChars.push(item.char);
@@ -367,7 +365,7 @@
                     }
                     break; 
                 }
-                // 如果碰到错字，什么都不做，直接穿过去
+                // 碰到错字直接忽略
             }
         }
     }

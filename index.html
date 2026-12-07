@@ -1,667 +1,600 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>丛林语法探险 · 连词成句</title>
+    <title>丛林探险 - 语法连词成句</title>
     <style>
         * {
-            margin: 0;
-            padding: 0;
             box-sizing: border-box;
             user-select: none;
-            font-family: 'Segoe UI', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
         }
 
         body {
+            margin: 0;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            background: #1a3b2b;
-            padding: 16px;
+            background-color: #2c3e2d;
+            background-image: radial-gradient(circle, #3e5c3f 0%, #1b2a1c 100%);
         }
 
-        .game-wrapper {
-            background: #0e2b1e;
-            border-radius: 40px;
-            padding: 20px;
-            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 0 0 4px #7b5e3b, inset 0 0 0 8px #4a6b3d;
+        .game-container {
+            width: 800px;
+            background-color: #4a7c59;
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 0 10px rgba(255,255,255,0.2);
+            border: 4px solid #2e4d37;
+            position: relative;
+        }
+
+        /* 顶部状态栏 */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .pill {
+            background-color: #f4d35e;
+            color: #5c3a21;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            border: 2px solid #b38a2d;
+            box-shadow: 0 3px 0 #8c681b;
+            display: flex;
+            align-items: center;
+        }
+
+        .hint-pill {
+            background-color: #21422c;
+            color: #a3d9a5;
+            border-color: #112215;
+            box-shadow: 0 3px 0 #0d190f;
+            font-size: 14px;
+        }
+
+        /* 画布区域 */
+        .canvas-wrapper {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 3px solid #1e3624;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+            background-color: #376340;
         }
 
         canvas {
             display: block;
-            width: 900px;
-            height: 600px;
-            border-radius: 24px;
-            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.7), 0 10px 20px black;
-            cursor: none;
-            background: #1f4d2b; /* fallback */
+            width: 100%;
+            height: 380px;
         }
 
-        .status-bar {
+        /* 下方填空槽 */
+        .slots-container {
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            background-color: #21422c;
+            padding: 10px;
+            border-radius: 30px;
+            border: 3px solid #112215;
+        }
+
+        .slot {
+            width: 40px;
+            height: 40px;
+            background-color: #112215;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #f4d35e;
+            font-weight: bold;
+            font-size: 20px;
+            border: 2px solid #3e6b48;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+            transition: all 0.2s;
+        }
+
+        .slot.filled {
+            background-color: #f4d35e;
+            color: #5c3a21;
+            box-shadow: 0 0 10px #f4d35e, inset 0 0 5px #fff;
+            border-color: #fff;
+            transform: scale(1.1);
+        }
+
+        /* 底部控制区 */
+        .controls-area {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-top: 16px;
-            padding: 8px 20px;
-            background: #2d4a28;
-            border-radius: 60px;
-            border: 3px solid #9b7b4b;
-            color: #f7e6b0;
-            text-shadow: 2px 2px 0 #1e2e1a;
-            font-size: 22px;
-            font-weight: bold;
-            box-shadow: inset 0 -4px 0 #1e2e1a;
+            padding: 0 20px;
         }
 
-        .score {
-            background: #f3d78c;
-            color: #1e3a1e;
-            padding: 6px 26px;
-            border-radius: 40px;
-            box-shadow: inset 0 -4px 0 #a58b4b, 0 4px 0 #4a3b1a;
-            font-size: 26px;
-            text-shadow: none;
-            letter-spacing: 2px;
+        .d-pad {
+            display: grid;
+            grid-template-columns: 50px 50px 50px;
+            grid-template-rows: 50px 50px;
+            gap: 5px;
         }
 
-        .sentence-hint {
-            background: #224d2b;
-            padding: 6px 22px;
-            border-radius: 40px;
-            border: 2px solid #e0b87b;
-            box-shadow: inset 0 0 12px #6a9b5a;
-            font-size: 20px;
-            color: #ffecb3;
-        }
-
-        .controls {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .btn {
-            background: #866633;
+        .d-btn {
+            background-color: #8db87c;
             border: none;
-            color: #f9f1d2;
-            font-size: 20px;
-            font-weight: bold;
-            padding: 8px 18px;
-            border-radius: 40px;
+            border-radius: 10px;
+            font-size: 24px;
+            color: #1b2a1c;
             cursor: pointer;
-            box-shadow: 0 6px 0 #4d3a1e, 0 8px 12px black;
-            transition: all 0.05s ease;
-            text-shadow: 2px 2px 0 #4a361a;
-            border: 2px solid #dfb87a;
+            box-shadow: 0 4px 0 #56784a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.1s;
         }
 
-        .btn:active {
-            transform: translateY(6px);
-            box-shadow: 0 2px 0 #4d3a1e, 0 5px 10px black;
-        }
-
-        .btn:disabled {
-            opacity: 0.5;
+        .d-btn:active, .d-btn.active {
             transform: translateY(4px);
-            box-shadow: 0 2px 0 #4d3a1e;
-            pointer-events: none;
+            box-shadow: 0 0 0 #56784a;
+            background-color: #a1d68f;
         }
 
-        .tip {
-            font-size: 16px;
-            color: #cbbf8c;
-            margin-left: 10px;
-            font-style: italic;
-            text-shadow: 1px 1px 0 #102010;
+        .d-up { grid-column: 2; grid-row: 1; }
+        .d-left { grid-column: 1; grid-row: 2; }
+        .d-down { grid-column: 2; grid-row: 2; }
+        .d-right { grid-column: 3; grid-row: 2; }
+
+        .action-btns {
+            display: flex;
+            gap: 15px;
         }
+
+        .action-btn {
+            background-color: #f4d35e;
+            color: #5c3a21;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b38a2d;
+            transition: all 0.1s;
+        }
+
+        .action-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #b38a2d;
+        }
+
+        .next-btn {
+            background-color: #7ebde6;
+            box-shadow: 0 4px 0 #4a8cba;
+            color: #1a3b5c;
+        }
+        
+        /* 提示信息 */
+        .toast {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 18px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
     </style>
 </head>
 <body>
-<div class="game-wrapper">
-    <canvas id="gameCanvas" width="900" height="600"></canvas>
-    <div class="status-bar">
-        <div class="score">积分: <span id="scoreDisplay">0</span></div>
-        <div class="sentence-hint" id="sentenceHint">我听了一首不错的歌曲。</div>
-        <div class="controls">
-            <button class="btn" id="resetBtn">重新开始</button>
-            <span class="tip">←↑↓→ 移动探险者</span>
+
+<div class="game-container">
+    <div class="top-bar">
+        <div class="pill">⭐ 积分 <span id="score">0</span></div>
+        <div class="pill hint-pill">🎯 目标: <span id="targetSentence">...</span></div>
+    </div>
+
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="800" height="380"></canvas>
+        <div class="toast" id="toast">顺序不对，请寻找下一个字！</div>
+    </div>
+
+    <div class="slots-container" id="slotsContainer">
+        <!-- 动态生成槽位 -->
+    </div>
+
+    <div class="controls-area">
+        <div class="d-pad">
+            <button class="d-btn d-up" data-key="ArrowUp">▲</button>
+            <button class="d-btn d-left" data-key="ArrowLeft">◀</button>
+            <button class="d-btn d-down" data-key="ArrowDown">▼</button>
+            <button class="d-btn d-right" data-key="ArrowRight">▶</button>
+        </div>
+        <div class="action-btns">
+            <button class="action-btn" id="resetBtn">↻ 重新开始</button>
+            <button class="action-btn next-btn" id="nextBtn" style="display: none;">下一句 ▶</button>
         </div>
     </div>
 </div>
+
 <script>
-    (function() {
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const scoreSpan = document.getElementById('scoreDisplay');
-        const sentenceHint = document.getElementById('sentenceHint');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // 游戏数据
+    const SENTENCES = [
+        { text: '我把书放在桌子上。', chars: ['我', '把', '书', '放', '在', '桌', '子', '上', '。'] },
+        { text: '花瓶被我打碎了。', chars: ['花', '瓶', '被', '我', '打', '碎', '了', '。'] },
+        { text: '他在图书馆里看书。', chars: ['他', '在', '图', '书', '馆', '里', '看', '书', '。'] },
+        { text: '我比汤姆大两岁。', chars: ['我', '比', '汤', '姆', '大', '两', '岁', '。'] }
+    ];
 
-        // ---------- 游戏配置 ----------
-        // 句子池
-        const SENTENCES = [
-            { text: '我听了一首不错的歌曲。', chars: ['我','听','了','一','首','不','错','的','歌','曲','。'] },
-            { text: '我没有买苹果。', chars: ['我','没','有','买','苹','果','。'] },
-            { text: '你写作业了没？', chars: ['你','写','作','业','了','没','？'] },
-            { text: '我穿了一件漂亮的衣服。', chars: ['我','穿','了','一','件','漂','亮','的','衣','服','。'] }
-        ];
+    const DISTRACTORS = ['的', '地', '得', '了', '吗', '呢', '吧', '和', '与', '这', '那', '哪', '谁', '什么', '怎么', '跑', '跳', '吃', '喝', '玩', '乐', '大', '小', '多', '少', '红', '绿', '花', '草', '树'];
 
-        // 干扰字池（不会出现在任何句子中，但与句子用字相似或为常见字）
-        const DISTRACTORS = ['他', '她', '它', '们', '地', '得', '大', '小', '多', '少', '红', '绿', '跑', '跳', '吃', '喝', '玩', '乐', '书', '笔', '包', '鞋', '帽', '花', '草', '树', '鸟', '鱼', '虫', '山', '水', '天', '云', '雨', '风', '雪', '日', '月', '星', '光', '火', '石', '土', '木', '金', '春', '夏', '秋', '冬', '早', '晚', '快', '慢', '高', '矮', '长', '短', '新', '旧', '好', '坏', '美', '丑', '甜', '苦', '酸', '辣'];
+    let currentLevel = 0;
+    let currentSentence = SENTENCES[currentLevel];
+    let currentIndex = 0; // 当前需要收集第几个字
+    
+    let score = 0;
+    let items = [];
+    let player = { x: 100, y: 190, speed: 6, size: 30 };
+    const COLLECT_DIST = 35;
 
-        const TILE_SIZE = 40;
-        const PLAYER_SIZE = 36;
-        const ITEM_SIZE = 36;
-        const COLLECT_DIST = 38; // 收集距离
+    // 按键状态
+    const keys = {
+        ArrowUp: false,
+        ArrowDown: false,
+        ArrowLeft: false,
+        ArrowRight: false
+    };
 
-        // 玩家
-        let player = { x: 100, y: 300, speed: 5 };
+    // 初始化UI槽位
+    function initSlots() {
+        const container = document.getElementById('slotsContainer');
+        container.innerHTML = '';
+        // 限制最多显示9个槽位，防止句子过长超出屏幕
+        const displayLength = Math.min(currentSentence.chars.length, 9); 
+        for (let i = 0; i < displayLength; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.id = `slot-${i}`;
+            slot.textContent = '?';
+            container.appendChild(slot);
+        }
+    }
 
-        // 当前游戏状态
-        let currentLevel = 0;          // 0~3
-        let currentSentence = SENTENCES[0];
-        let targetChars = currentSentence.chars;
-        let items = [];                // { x, y, char, collected, id, isTarget }
-        let collectedItems = [];       // 已收集的物品对象（按收集顺序）
-        let score = 0;
-        let gameCompleted = false;
+    // 生成物品
+    function generateItems() {
+        items = [];
+        const chars = currentSentence.chars;
+        const allChars = [...chars];
 
-        // 按键状态
-        const keys = {
-            ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false
-        };
-
-        // ---------- 辅助函数 ----------
-        function shuffleArray(arr) {
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
+        // 添加干扰字
+        const distractorCount = 15;
+        for (let i = 0; i < distractorCount; i++) {
+            allChars.push(DISTRACTORS[Math.floor(Math.random() * DISTRACTORS.length)]);
         }
 
-        // 生成当前关卡的地上物品
-        // 重要：不按顺序生成，而是随机打乱，同时保证足够的目标字符
-        function generateItemsForLevel(level) {
-            const sentence = SENTENCES[level];
-            const targetCharsList = sentence.chars; // 包含标点
+        // 打乱位置
+        const padding = 40;
+        const placed = [];
 
-            const newItems = [];
+        allChars.forEach((char, index) => {
+            const isTarget = index < chars.length;
+            let x, y, overlap;
+            let attempts = 0;
+            do {
+                x = padding + Math.random() * (canvas.width - padding * 2);
+                y = padding + Math.random() * (canvas.height - padding * 2);
+                overlap = placed.some(p => Math.hypot(p.x - x, p.y - y) < 45);
+                // 避开玩家初始位置
+                if (Math.hypot(x - 100, y - 190) < 80) overlap = true;
+                attempts++;
+            } while (overlap && attempts < 200);
 
-            // 1. 目标字符: 为每个字符生成一个物品，但位置随机
-            for (let i = 0; i < targetCharsList.length; i++) {
-                newItems.push({
-                    char: targetCharsList[i],
-                    isTarget: true,
-                    collected: false,
-                    id: `target-${level}-${i}-${Date.now()}-${Math.random()}`
-                });
-            }
-
-            // 2. 干扰字符: 生成大约 10~14 个
-            const targetSet = new Set(targetCharsList);
-            const availableDistractors = DISTRACTORS.filter(ch => !targetSet.has(ch));
-            const distractorCount = 10 + Math.floor(Math.random() * 5); // 10~14
-            for (let i = 0; i < distractorCount; i++) {
-                const randomIndex = Math.floor(Math.random() * availableDistractors.length);
-                newItems.push({
-                    char: availableDistractors[randomIndex],
-                    isTarget: false,
-                    collected: false,
-                    id: `distract-${level}-${i}-${Date.now()}-${Math.random()}`
-                });
-            }
-
-            // 3. 随机位置分配，保证不重叠，且不靠近玩家出生点 (100,300)
-            const padding = 60;
-            const minX = 80, maxX = canvas.width - 80;
-            const minY = 80, maxY = canvas.height - 80;
-            const placedPositions = [];
-            const playerStartX = 100, playerStartY = 300;
-
-            // 打乱物品数组，使得位置分配更随机
-            shuffleArray(newItems);
-
-            newItems.forEach(item => {
-                let attempts = 0;
-                let placed = false;
-                while (!placed && attempts < 300) {
-                    const x = minX + Math.random() * (maxX - minX);
-                    const y = minY + Math.random() * (maxY - minY);
-
-                    // 远离玩家出生点
-                    if (Math.hypot(x - playerStartX, y - playerStartY) < 130) {
-                        attempts++;
-                        continue;
-                    }
-                    // 与其他物品保持距离
-                    const overlap = placedPositions.some(pos => Math.hypot(x - pos.x, y - pos.y) < 55);
-                    if (!overlap) {
-                        item.x = x;
-                        item.y = y;
-                        placedPositions.push({ x, y });
-                        placed = true;
-                    }
-                    attempts++;
-                }
-                if (!placed) {
-                    item.x = minX + Math.random() * (maxX - minX);
-                    item.y = minY + Math.random() * (maxY - minY);
-                }
+            placed.push({ x, y });
+            items.push({
+                x, y, char,
+                isTarget,
+                collected: false,
+                id: Math.random()
             });
+        });
+    }
 
-            return newItems;
-        }
+    // 加载关卡
+    function loadLevel(level) {
+        currentLevel = level;
+        currentSentence = SENTENCES[currentLevel];
+        currentIndex = 0;
+        
+        document.getElementById('targetSentence').textContent = currentSentence.text;
+        document.getElementById('nextBtn').style.display = 'none';
+        
+        initSlots();
+        generateItems();
+        
+        // 重置玩家位置
+        player.x = 100;
+        player.y = 190;
+    }
 
-        // 重置/加载关卡
-        function loadLevel(level) {
-            currentLevel = level;
-            currentSentence = SENTENCES[level];
-            targetChars = currentSentence.chars;
-            sentenceHint.textContent = currentSentence.text;
+    // 重置游戏
+    function resetGame() {
+        score = 0;
+        document.getElementById('score').textContent = score;
+        loadLevel(0);
+    }
 
-            collectedItems = [];
-            player.x = 100;
-            player.y = 300;
+    // 显示提示
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 1000);
+    }
 
-            items = generateItemsForLevel(level);
-        }
+    // 尝试收集（核心机制：只捡对的，且必须按顺序）
+    function tryCollect() {
+        if (currentIndex >= currentSentence.chars.length) return; // 已经完成当前句
 
-        // 重置整个游戏
-        function resetGame() {
-            score = 0;
-            scoreSpan.textContent = score;
-            gameCompleted = false;
-            loadLevel(0);
-        }
+        const nextRequiredChar = currentSentence.chars[currentIndex];
 
-        // 检查当前收集到的字是否能组成一个完整的正确句子
-        function checkForCompleteSentence() {
-            // 目标字符列表（每个字符都需要一个，包括重复字）
-            const requiredChars = [...currentSentence.chars];
-            // 已收集的目标字（按收集顺序）
-            const collectedChars = collectedItems.filter(it => it.isTarget).map(it => it.char);
+        for (let item of items) {
+            if (item.collected) continue;
 
-            // 如果收集的数量少于句子长度，不可能完成
-            if (collectedChars.length < requiredChars.length) return false;
-
-            // 检查已收集的目标字是否完全匹配句子（不考虑顺序，只考虑多重集合相等）
-            // 由于我们允许多收集目标字（但每个目标字只有一个物品，所以收集数最多等于目标字数）
-            // 但有可能收集了所有目标字但顺序不对，这里我们要求“捡到一个正确句子”，
-            // 即：只要收集到的目标字集合与句子字符集合完全一致（忽略顺序），就算完成
-            // 因为玩家是乱序捡的，只要集齐了所有字，就是完成
-            // 但注意：如果句子有重复字，比如“我”，两个“我”物品都必须收集。
-            // 由于每个目标字物品只有一个，所以收集齐所有目标字必然满足多重集合相等。
-
-            // 但也要考虑玩家可能没有收集全部目标字，却收集了干扰字（干扰字不会被捡起，所以collectedItems里只有目标字）
-            // 因此只需判断 collectedItems.filter(isTarget).length === requiredChars.length
-            // 并且这些字符的多重集合等于 requiredChars
-
-            const targetCollected = collectedItems.filter(it => it.isTarget);
-
-            // 数量必须完全一致
-            if (targetCollected.length !== requiredChars.length) return false;
-
-            // 检查多重集合是否相等（因为字符可能有重复）
-            const charCountMap = new Map();
-            requiredChars.forEach(ch => charCountMap.set(ch, (charCountMap.get(ch) || 0) + 1));
-
-            for (let item of targetCollected) {
-                const ch = item.char;
-                if (!charCountMap.has(ch)) return false;
-                const count = charCountMap.get(ch);
-                if (count === 0) return false;
-                charCountMap.set(ch, count - 1);
-            }
-
-            // 所有计数应为0
-            for (let count of charCountMap.values()) {
-                if (count !== 0) return false;
-            }
-
-            return true;
-        }
-
-        // 处理收集到物品的逻辑
-        function handleCollect(item) {
-            // 如果是干扰字，不捡起（但我们在tryCollect里已经过滤了）
-            if (!item.isTarget) return false;
-
-            // 标记为已收集
-            item.collected = true;
-            collectedItems.push(item);
-
-            // 检查是否完成句子
-            if (checkForCompleteSentence()) {
-                // 句子完成！
-                score += 2;
-                scoreSpan.textContent = score;
-
-                // 检查是否还有下一关
-                if (currentLevel < SENTENCES.length - 1) {
-                    // 显示成功提示，然后加载下一关
-                    sentenceHint.textContent = '✓ 正确！ +2分';
-                    setTimeout(() => {
-                        loadLevel(currentLevel + 1);
-                    }, 600);
+            const dist = Math.hypot(player.x - item.x, player.y - item.y);
+            
+            if (dist < COLLECT_DIST) {
+                if (item.isTarget && item.char === nextRequiredChar) {
+                    // 收集正确
+                    item.collected = true;
+                    
+                    // 更新槽位
+                    const slot = document.getElementById(`slot-${currentIndex}`);
+                    if (slot) {
+                        slot.textContent = item.char;
+                        slot.classList.add('filled');
+                    }
+                    
+                    currentIndex++;
+                    
+                    // 检查是否完成句子
+                    if (currentIndex === currentSentence.chars.length) {
+                        sentenceComplete();
+                    }
                 } else {
-                    // 游戏完成
-                    gameCompleted = true;
-                    sentenceHint.textContent = '🎉 恭喜！所有句子完成！ 🎉';
-                }
-                return true;
-            }
-            return true;
-        }
-
-        // 尝试收集物品（范围检测）
-        function tryCollect() {
-            if (gameCompleted) return;
-
-            for (let item of items) {
-                if (item.collected) continue;
-                // 只捡目标字，干扰字不捡
-                if (!item.isTarget) continue;
-
-                const dx = player.x - item.x;
-                const dy = player.y - item.y;
-                const dist = Math.hypot(dx, dy);
-                if (dist < COLLECT_DIST) {
-                    handleCollect(item);
-                    break; // 一次只收集一个
+                    // 碰到了错误的字或者顺序不对的字，提示并不拾取
+                    showToast('顺序不对或不是目标字哦！');
+                    // 给个小惩罚：把玩家稍微弹开一点
+                    player.x -= (item.x - player.x) * 0.3;
+                    player.y -= (item.y - player.y) * 0.3;
+                    // 防止多次触发，跳出循环
+                    break; 
                 }
             }
         }
+    }
 
-        // ---------- 绘制部分 (纯丛林风格，无灌木丛，用树木、藤蔓、石头、蘑菇装饰) ----------
-        function drawBackground() {
-            // 底色深绿渐变（不闪烁，固定绘制）
-            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-            grad.addColorStop(0, '#1e4d2b');
-            grad.addColorStop(0.5, '#2a6e3a');
-            grad.addColorStop(1, '#1b3e1f');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // 画一些树/树干 (纵向条纹，不画灌木丛)
-            ctx.save();
-            ctx.globalAlpha = 0.15;
-            for (let i = 0; i < 30; i++) {
-                ctx.fillStyle = i % 2 === 0 ? '#3b5e2b' : '#1e3318';
-                ctx.beginPath();
-                ctx.ellipse(50 + i * 35, 100 + Math.sin(i) * 30, 20, 120, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-
-            // 画一些大树干装饰
-            ctx.save();
-            ctx.shadowColor = '#00000040';
-            ctx.shadowBlur = 15;
-            ctx.shadowOffsetY = 5;
-            for (let i = 0; i < 8; i++) {
-                const x = 80 + i * 120;
-                const y = 50 + (i % 3) * 20;
-                ctx.fillStyle = '#5e3e1e';
-                ctx.beginPath();
-                ctx.ellipse(x, y, 20, 60, 0.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#7a5a2e';
-                ctx.beginPath();
-                ctx.ellipse(x - 5, y - 15, 8, 20, 0.3, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-
-            // 地衣/苔藓 (小圆点，固定位置，通过种子保证每帧一致，避免闪烁)
-            // 使用固定种子的伪随机，这里简单起见，改为固定位置绘制一些点
-            ctx.fillStyle = '#6e8b4b';
-            ctx.globalAlpha = 0.25;
-            for (let i = 0; i < 200; i++) {
-                // 使用确定性伪随机 (基于i)
-                const x = (i * 137.5) % canvas.width;
-                const y = (i * 279.3) % canvas.height;
-                const r = 3 + (i % 10);
-                ctx.beginPath();
-                ctx.arc(x, y, r, 0, 2 * Math.PI);
-                ctx.fill();
-            }
-            ctx.globalAlpha = 1.0;
-
-            // 画一些藤蔓 (线条，固定)
-            ctx.strokeStyle = '#3e6b2b';
-            ctx.lineWidth = 3;
-            ctx.globalAlpha = 0.3;
-            for (let i = 0; i < 15; i++) {
-                const startX = (i * 97) % canvas.width;
-                ctx.beginPath();
-                ctx.moveTo(startX, 0);
-                ctx.bezierCurveTo(
-                    (startX + 150) % canvas.width, 200,
-                    (startX + 300) % canvas.width, 400,
-                    (startX + 450) % canvas.width, canvas.height
-                );
-                ctx.stroke();
-            }
-            ctx.globalAlpha = 1.0;
-
-            // 画些小石头/蘑菇 (固定位置)
-            for (let i = 0; i < 40; i++) {
-                const x = (i * 173) % canvas.width;
-                const y = (i * 251) % canvas.height;
-                ctx.fillStyle = i % 3 === 0 ? '#b87333' : '#8b5a2b';
-                ctx.beginPath();
-                ctx.ellipse(x, y, 6, 4, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#d9b382';
-                ctx.beginPath();
-                ctx.arc(x - 2, y - 2, 2, 0, 2 * Math.PI);
-                ctx.fill();
-            }
+    // 句子完成
+    function sentenceComplete() {
+        score += 2;
+        document.getElementById('score').textContent = score;
+        showToast('🎉 完成句子！+2分');
+        
+        // 撒花效果可以在这里加
+        
+        if (currentLevel < SENTENCES.length - 1) {
+            document.getElementById('nextBtn').style.display = 'block';
+        } else {
+            document.getElementById('targetSentence').textContent = '🏆 恭喜你，所有句子都完成了！';
+            showToast('🏆 游戏通关！');
         }
+    }
 
-        function drawItems() {
-            items.forEach(item => {
-                if (item.collected) return;
+    // 更新逻辑
+    function update() {
+        if (currentIndex >= currentSentence.chars.length) return; // 当前句完成，停止移动
 
-                const x = item.x;
-                const y = item.y;
+        let dx = 0, dy = 0;
+        if (keys.ArrowUp) dy -= 1;
+        if (keys.ArrowDown) dy += 1;
+        if (keys.ArrowLeft) dx -= 1;
+        if (keys.ArrowRight) dx += 1;
 
-                // 绘制物品
-                ctx.save();
-                ctx.shadowColor = '#00000060';
-                ctx.shadowBlur = 10;
-                ctx.shadowOffsetX = 3;
-                ctx.shadowOffsetY = 3;
+        if (dx !== 0 || dy !== 0) {
+            const len = Math.hypot(dx, dy);
+            player.x += (dx / len) * player.speed;
+            player.y += (dy / len) * player.speed;
 
-                // 木质圆牌背景
-                ctx.beginPath();
-                ctx.ellipse(x, y, ITEM_SIZE/2 + 2, ITEM_SIZE/2 + 2, 0, 0, Math.PI * 2);
-                ctx.fillStyle = item.isTarget ? '#c9a87c' : '#9e8b6b';
-                ctx.fill();
-                ctx.strokeStyle = '#4a3720';
-                ctx.lineWidth = 3;
-                ctx.stroke();
+            // 边界限制
+            player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
+            player.y = Math.max(player.size, Math.min(canvas.height - player.size, player.y));
 
-                // 内部亮色
-                ctx.beginPath();
-                ctx.ellipse(x, y, ITEM_SIZE/2 - 2, ITEM_SIZE/2 - 2, 0, 0, Math.PI * 2);
-                ctx.fillStyle = item.isTarget ? '#eedbba' : '#cbb58b';
-                ctx.fill();
-
-                // 文字
-                ctx.font = 'bold 24px "Segoe UI", "Comic Sans MS", cursive, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = '#2d1e0e';
-                ctx.shadowColor = '#f5e6c4';
-                ctx.shadowBlur = 0;
-                ctx.shadowOffsetX = 1;
-                ctx.shadowOffsetY = 1;
-                ctx.fillText(item.char, x, y);
-                ctx.restore();
-            });
+            tryCollect();
         }
+    }
 
-        function drawPlayer() {
-            const x = player.x;
-            const y = player.y;
-            ctx.save();
-            ctx.shadowColor = '#00000080';
-            ctx.shadowBlur = 12;
-            ctx.shadowOffsetX = 4;
-            ctx.shadowOffsetY = 4;
+    // --- 绘制部分 ---
+    function drawBackground() {
+        // 丛林底色
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, '#2a5c36');
+        grad.addColorStop(1, '#173d20');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // 身体(圆形)
+        // 静态的藤蔓和叶片装饰（避免闪烁）
+        ctx.save();
+        ctx.globalAlpha = 0.15;
+        ctx.fillStyle = '#8fbc8f';
+        for(let i=0; i<20; i++) {
             ctx.beginPath();
-            ctx.arc(x, y, PLAYER_SIZE/2, 0, 2 * Math.PI);
-            ctx.fillStyle = '#b58b5a';
+            // 使用确定性的伪随机
+            ctx.ellipse((i*137)%800, (i*211)%380, 40, 10, (i*0.5)%3.14, 0, Math.PI*2);
             ctx.fill();
-            ctx.strokeStyle = '#4a2f18';
-            ctx.lineWidth = 3;
-            ctx.stroke();
-
-            // 帽子 (棕色探险帽)
+        }
+        
+        // 画一些石头
+        ctx.fillStyle = '#5c6e52';
+        for(let i=0; i<15; i++) {
             ctx.beginPath();
-            ctx.ellipse(x, y - 14, 20, 10, 0, 0, Math.PI * 2);
-            ctx.fillStyle = '#7a4a1e';
+            ctx.arc((i*177)%800, (i*233)%380, 8+(i%4)*3, 0, Math.PI*2);
             ctx.fill();
-            ctx.strokeStyle = '#3a2a12';
+        }
+        ctx.restore();
+    }
+
+    function drawItems() {
+        items.forEach(item => {
+            if (item.collected) return;
+
+            // 画圆底
+            ctx.beginPath();
+            ctx.arc(item.x, item.y, 18, 0, Math.PI * 2);
+            // 目标字用亮色，干扰字用暗色（但玩家看不出来，统一颜色更有挑战性，这里稍微做点区分，原图都是金色的）
+            ctx.fillStyle = item.isTarget ? '#f4d35e' : '#d4a33e'; 
+            ctx.fill();
+            ctx.strokeStyle = '#b38a2d';
             ctx.lineWidth = 2;
             ctx.stroke();
-            ctx.beginPath();
-            ctx.ellipse(x, y - 22, 12, 8, 0, 0, Math.PI * 2);
-            ctx.fillStyle = '#a06b36';
-            ctx.fill();
-            ctx.stroke();
 
-            // 眼睛
-            ctx.beginPath();
-            ctx.arc(x - 7, y - 4, 4, 0, 2 * Math.PI);
-            ctx.fillStyle = '#fff9e6';
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(x + 7, y - 4, 4, 0, 2 * Math.PI);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(x - 8, y - 5, 2, 0, 2 * Math.PI);
-            ctx.fillStyle = '#0e0e0e';
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(x + 6, y - 5, 2, 0, 2 * Math.PI);
-            ctx.fill();
+            // 画字
+            ctx.fillStyle = '#5c3a21';
+            ctx.font = 'bold 18px "Microsoft YaHei"';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(item.char, item.x, item.y + 1);
+        });
+    }
 
-            // 胡子/围巾
-            ctx.beginPath();
-            ctx.ellipse(x, y + 8, 10, 6, 0, 0, Math.PI * 2);
-            ctx.fillStyle = '#e6d5b8';
-            ctx.globalAlpha = 0.6;
-            ctx.fill();
-            ctx.globalAlpha = 1.0;
+    function drawPlayer() {
+        // 探险者 (类似原图的棕色小怪物)
+        ctx.save();
+        ctx.translate(player.x, player.y);
 
-            // 背包带
-            ctx.beginPath();
-            ctx.strokeStyle = '#5e3e1e';
-            ctx.lineWidth = 4;
-            ctx.moveTo(x - 10, y - 6);
-            ctx.lineTo(x + 10, y + 10);
-            ctx.stroke();
+        // 阴影
+        ctx.beginPath();
+        ctx.ellipse(0, 10, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fill();
 
-            ctx.restore();
-        }
+        // 身体
+        ctx.beginPath();
+        ctx.arc(0, 0, player.size/2, 0, Math.PI * 2);
+        ctx.fillStyle = '#8b5a2b';
+        ctx.fill();
+        ctx.strokeStyle = '#5c3a21';
+        ctx.lineWidth = 2;
+        ctx.stroke();
 
-        function drawHUD() {
-            // 显示已收集的字（按收集顺序）
+        // 眼睛
+        ctx.beginPath();
+        ctx.arc(-5, -3, 4, 0, Math.PI * 2);
+        ctx.arc(5, -3, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(-5, -3, 2, 0, Math.PI * 2);
+        ctx.arc(5, -3, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#000';
+        ctx.fill();
+
+        // 嘴巴/胡子
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 6, 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#f4d35e';
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawHUD() {
+        // 可以在画布左上角显示下一个要捡的字提示（为了防呆，原图底部也有）
+        if (currentIndex < currentSentence.chars.length) {
             ctx.save();
-            ctx.font = '16px "Segoe UI", "Comic Sans MS", cursive';
-            ctx.fillStyle = '#f0e6c5';
-            ctx.shadowColor = '#1e3a1e';
-            ctx.shadowBlur = 6;
-            ctx.shadowOffsetX = 2;
-            ctx.shadowOffsetY = 2;
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(10, 10, 150, 30);
+            ctx.fillStyle = '#fff';
+            ctx.font = '14px "Microsoft YaHei"';
             ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            const collectedStr = collectedItems.filter(it => it.isTarget).map(it => it.char).join('');
-            ctx.fillText('已收集: ' + (collectedStr || '无'), 20, 20);
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`下一个目标: [ ${currentSentence.chars[currentIndex]} ]`, 20, 25);
             ctx.restore();
         }
+    }
 
-        // ---------- 游戏循环 ----------
-        function update() {
-            if (gameCompleted) return;
+    function render() {
+        drawBackground();
+        drawItems();
+        drawPlayer();
+        drawHUD();
+    }
 
-            let dx = 0, dy = 0;
-            if (keys.ArrowLeft) dx -= 1;
-            if (keys.ArrowRight) dx += 1;
-            if (keys.ArrowUp) dy -= 1;
-            if (keys.ArrowDown) dy += 1;
+    // 主循环
+    function gameLoop() {
+        update();
+        render();
+        requestAnimationFrame(gameLoop);
+    }
 
-            if (dx !== 0 || dy !== 0) {
-                const len = Math.hypot(dx, dy);
-                dx = dx / len * player.speed;
-                dy = dy / len * player.speed;
-
-                let newX = player.x + dx;
-                let newY = player.y + dy;
-                newX = Math.max(PLAYER_SIZE/2, Math.min(canvas.width - PLAYER_SIZE/2, newX));
-                newY = Math.max(PLAYER_SIZE/2, Math.min(canvas.height - PLAYER_SIZE/2, newY));
-
-                player.x = newX;
-                player.y = newY;
-
-                tryCollect();
-            }
+    // --- 事件监听 ---
+    window.addEventListener('keydown', (e) => {
+        if (e.key in keys) {
+            keys[e.key] = true;
+            e.preventDefault();
+            // 为对应按钮添加视觉效果
+            document.querySelector(`.d-btn[data-key="${e.key}"]`)?.classList.add('active');
         }
+    });
 
-        function render() {
-            drawBackground();
-            drawItems();
-            drawPlayer();
-            drawHUD();
+    window.addEventListener('keyup', (e) => {
+        if (e.key in keys) {
+            keys[e.key] = false;
+            e.preventDefault();
+            document.querySelector(`.d-btn[data-key="${e.key}"]`)?.classList.remove('active');
         }
+    });
 
-        function gameLoop() {
-            update();
-            render();
-            requestAnimationFrame(gameLoop);
+    // 按钮点击支持（鼠标/触摸）
+    document.querySelectorAll('.d-btn').forEach(btn => {
+        const key = btn.getAttribute('data-key');
+        
+        const press = (e) => { e.preventDefault(); keys[key] = true; btn.classList.add('active'); };
+        const release = (e) => { e.preventDefault(); keys[key] = false; btn.classList.remove('active'); };
+
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+        btn.addEventListener('touchstart', press);
+        btn.addEventListener('touchend', release);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', resetGame);
+    
+    document.getElementById('nextBtn').addEventListener('click', () => {
+        if (currentLevel < SENTENCES.length - 1) {
+            loadLevel(currentLevel + 1);
         }
+    });
 
-        // ---------- 事件绑定 ----------
-        window.addEventListener('keydown', (e) => {
-            if (e.key in keys) {
-                e.preventDefault();
-                keys[e.key] = true;
-            }
-        });
+    // 启动
+    resetGame();
+    gameLoop();
 
-        window.addEventListener('keyup', (e) => {
-            if (e.key in keys) {
-                e.preventDefault();
-                keys[e.key] = false;
-            }
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-                e.preventDefault();
-            }
-        }, { passive: false });
-
-        document.getElementById('resetBtn').addEventListener('click', () => {
-            resetGame();
-        });
-
-        function init() {
-            resetGame();
-            gameLoop();
-        }
-
-        init();
-
-        window.addEventListener('blur', () => {
-            for (let k in keys) keys[k] = false;
-        });
-    })();
 </script>
 </body>
 </html>

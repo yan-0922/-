@@ -21,7 +21,6 @@
             background-image: radial-gradient(circle, #2a4d32 0%, #0d1a10 100%);
         }
 
-        /* 与截图匹配的外框 */
         .game-container {
             width: 850px;
             background-color: #4a7c59;
@@ -32,7 +31,6 @@
             position: relative;
         }
 
-        /* 顶部状态栏 */
         .top-bar {
             display: flex;
             justify-content: space-between;
@@ -60,7 +58,6 @@
             box-shadow: 0 3px 0 #0d190f;
         }
 
-        /* 画布 */
         .canvas-wrapper {
             position: relative;
             border-radius: 24px;
@@ -77,7 +74,6 @@
             height: 380px;
         }
 
-        /* 下方问号槽位 */
         .slots-container {
             display: flex;
             justify-content: center;
@@ -106,7 +102,6 @@
             transition: all 0.2s;
         }
 
-        /* 填入字的槽位 */
         .slot.filled {
             background-color: #f4d35e;
             color: #4a2c13;
@@ -115,7 +110,6 @@
             transform: scale(1.05);
         }
 
-        /* 底部控制区 */
         .controls-area {
             display: flex;
             justify-content: center;
@@ -124,7 +118,6 @@
             padding: 0 20px;
         }
 
-        /* 方向键 D-Pad */
         .d-pad {
             display: grid;
             grid-template-columns: 50px 50px 50px;
@@ -156,7 +149,6 @@
         .d-down { grid-column: 2; grid-row: 2; }
         .d-right { grid-column: 3; grid-row: 2; }
 
-        /* 操作按钮 */
         .action-btns {
             display: flex;
             gap: 15px;
@@ -180,16 +172,14 @@
             box-shadow: 0 0 0 #b38a2d;
         }
 
-        /* 下一句按钮（完成句子后才显示） */
         .next-btn {
             background-color: #83c9f4;
             border-color: #5599c2;
             box-shadow: 0 4px 0 #5599c2;
             color: #15304a;
-            display: none; /* 默认隐藏 */
+            display: none;
         }
 
-        /* 成功特效文字 */
         .float-msg {
             position: absolute;
             top: 40%;
@@ -208,24 +198,20 @@
 <body>
 
 <div class="game-container">
-    <!-- 顶部：积分和目标句子（无任何位置提示） -->
     <div class="top-bar">
         <div class="pill">⭐ 积分 <span id="score">0</span></div>
         <div class="pill hint-pill">🎯 目标: <span id="targetSentence">...</span></div>
     </div>
 
-    <!-- 画布区域 -->
     <div class="canvas-wrapper">
         <canvas id="gameCanvas" width="800" height="380"></canvas>
         <div class="float-msg" id="floatMsg">+2分!</div>
     </div>
 
-    <!-- 下方的字槽 -->
     <div class="slots-container" id="slotsContainer">
         <!-- 动态生成 -->
     </div>
 
-    <!-- 底部方向键与操作按钮 -->
     <div class="controls-area">
         <div class="d-pad">
             <button class="d-btn d-up" data-key="ArrowUp">▲</button>
@@ -244,12 +230,12 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     
-    // 游戏题库 (把、被、在、比)
+    // 【已修正】换回您最初指定的四个句子
     const SENTENCES = [
-        { text: '我把书放在桌子上。', chars: ['我', '把', '书', '放', '在', '桌', '子', '上', '。'] },
-        { text: '花瓶被我打碎了。', chars: ['花', '瓶', '被', '我', '打', '碎', '了', '。'] },
-        { text: '他在图书馆里看书。', chars: ['他', '在', '图', '书', '馆', '里', '看', '书', '。'] },
-        { text: '我比汤姆大两岁。', chars: ['我', '比', '汤', '姆', '大', '两', '岁', '。'] }
+        { text: '我听了一首不错的歌曲。', chars: ['我', '听', '了', '一', '首', '不', '错', '的', '歌', '曲', '。'] },
+        { text: '我没有买苹果。', chars: ['我', '没', '有', '买', '苹', '果', '。'] },
+        { text: '你写作业了没？', chars: ['你', '写', '作', '业', '了', '没', '？'] },
+        { text: '我穿了一件漂亮的衣服。', chars: ['我', '穿', '了', '一', '件', '漂', '亮', '的', '衣', '服', '。'] }
     ];
 
     // 干扰字池
@@ -257,14 +243,13 @@
 
     let currentLevel = 0;
     let currentSentence = SENTENCES[currentLevel];
-    let collectedChars = []; // 已经成功捡起的正确字符
+    let collectedChars = []; 
     
     let score = 0;
-    let items = []; // 场景中所有的字
+    let items = []; 
     let player = { x: 100, y: 190, speed: 6, size: 30 };
     const COLLECT_DIST = 35;
 
-    // 按键状态
     const keys = {
         ArrowUp: false,
         ArrowDown: false,
@@ -272,32 +257,40 @@
         ArrowRight: false
     };
 
-    // 初始化底部槽位UI
+    // 初始化槽位
     function initSlots() {
         const container = document.getElementById('slotsContainer');
         container.innerHTML = '';
+        // 对于较长的句子，会自动缩小槽位大小，这里用CSS动态调整
+        const gap = currentSentence.chars.length > 9 ? '4px' : '8px';
+        container.style.gap = gap;
+        
         currentSentence.chars.forEach((_, i) => {
             const slot = document.createElement('div');
             slot.className = 'slot';
             slot.id = `slot-${i}`;
             slot.textContent = '?';
+            if (currentSentence.chars.length > 9) {
+                slot.style.width = '32px';
+                slot.style.height = '32px';
+                slot.style.fontSize = '16px';
+            }
             container.appendChild(slot);
         });
     }
 
-    // 生成地图上的字（静态打乱位置）
+    // 生成场上字块
     function generateItems() {
         items = [];
         const targetChars = currentSentence.chars;
         const allChars = [...targetChars];
 
-        // 添加干扰字，数量略多
-        const distractorCount = 16;
+        // 干扰字数量根据目标字数动态调整
+        const distractorCount = Math.max(12, targetChars.length + 5);
         for (let i = 0; i < distractorCount; i++) {
             allChars.push(DISTRACTORS[Math.floor(Math.random() * DISTRACTORS.length)]);
         }
 
-        // 随机打乱
         allChars.sort(() => Math.random() - 0.5);
 
         const padding = 50;
@@ -309,7 +302,6 @@
             do {
                 x = padding + Math.random() * (canvas.width - padding * 2);
                 y = padding + Math.random() * (canvas.height - padding * 2);
-                // 避免重叠，避开玩家出生点
                 overlap = placed.some(p => Math.hypot(p.x - x, p.y - y) < 45);
                 if (Math.hypot(x - 100, y - 190) < 80) overlap = true;
                 attempts++;
@@ -330,30 +322,26 @@
         collectedChars = [];
         
         document.getElementById('targetSentence').textContent = currentSentence.text;
-        // 隐藏下一句按钮
         document.getElementById('nextBtn').style.display = 'none';
         
         initSlots();
         generateItems();
         
-        // 重置玩家位置
         player.x = 100;
         player.y = 190;
     }
 
-    // 重置游戏
+    // 重置
     function resetGame() {
         score = 0;
         document.getElementById('score').textContent = score;
         loadLevel(0);
     }
 
-    // 核心逻辑：碰到字时的判定
+    // 拾取判定逻辑（只捡对的）
     function tryCollect() {
-        // 如果句子已经拼完，冻结拾取
         if (collectedChars.length >= currentSentence.chars.length) return;
 
-        // 获取当前按顺序需要的正确字
         const nextRequiredChar = currentSentence.chars[collectedChars.length];
 
         for (let i = 0; i < items.length; i++) {
@@ -362,37 +350,33 @@
 
             const dist = Math.hypot(player.x - item.x, player.y - item.y);
             
-            // 如果碰到了字
             if (dist < COLLECT_DIST) {
-                // 【关键机制】：只有碰到的字 === 当前需要的正确字，才会捡起！
+                // 如果碰到的是当前需要的正确字
                 if (item.char === nextRequiredChar) {
                     item.collected = true;
                     collectedChars.push(item.char);
                     
-                    // 更新对应的槽位
                     const slot = document.getElementById(`slot-${collectedChars.length - 1}`);
                     if (slot) {
                         slot.textContent = item.char;
                         slot.classList.add('filled');
                     }
                     
-                    // 检查是否全部收集完毕
                     if (collectedChars.length === currentSentence.chars.length) {
                         setTimeout(sentenceComplete, 400);
                     }
-                    break; // 捡到一个后直接跳出循环
+                    break; 
                 }
-                // 如果碰到的是错字（不是当前需要的），则什么都不做，直接忽略，字留在地上。
+                // 如果碰到错字，什么都不做，直接穿过去
             }
         }
     }
 
-    // 句子拼完后的处理
+    // 句子完成
     function sentenceComplete() {
         score += 2;
         document.getElementById('score').textContent = score;
         
-        // 显示加分动效
         const msg = document.getElementById('floatMsg');
         msg.style.opacity = '1';
         msg.style.transform = 'translate(-50%, -50%) scale(1.2)';
@@ -401,7 +385,6 @@
             msg.style.transform = 'translate(-50%, -50%) scale(1)';
         }, 1000);
 
-        // 出现“下一句”按钮
         if (currentLevel < SENTENCES.length - 1) {
             document.getElementById('nextBtn').style.display = 'block';
         } else {
@@ -409,9 +392,8 @@
         }
     }
 
-    // 每帧更新逻辑
+    // 更新逻辑
     function update() {
-        // 拼完后不能移动
         if (collectedChars.length >= currentSentence.chars.length) return;
 
         let dx = 0, dy = 0;
@@ -425,25 +407,21 @@
             player.x += (dx / len) * player.speed;
             player.y += (dy / len) * player.speed;
 
-            // 边界限制
             player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
             player.y = Math.max(player.size, Math.min(canvas.height - player.size, player.y));
 
-            // 移动后执行碰撞检测
             tryCollect();
         }
     }
 
-    // ========== 绘制部分 ==========
+    // --- 绘制部分 ---
     function drawBackground() {
-        // 丛林渐变色
         const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
         grad.addColorStop(0, '#376b46');
         grad.addColorStop(1, '#1a3b25');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // 静态的树叶/斑点装饰
         ctx.save();
         ctx.globalAlpha = 0.1;
         ctx.fillStyle = '#a3d9a5';
@@ -457,9 +435,8 @@
 
     function drawItems() {
         items.forEach(item => {
-            if (item.collected) return; // 已捡起的不画
+            if (item.collected) return;
 
-            // 绘制圆底
             ctx.beginPath();
             ctx.arc(item.x, item.y, 18, 0, Math.PI * 2);
             ctx.fillStyle = '#f4d35e';
@@ -468,7 +445,6 @@
             ctx.lineWidth = 3;
             ctx.stroke();
 
-            // 绘制文字
             ctx.fillStyle = '#4a2c13';
             ctx.font = 'bold 18px "Microsoft YaHei"';
             ctx.textAlign = 'center';
@@ -478,17 +454,14 @@
     }
 
     function drawPlayer() {
-        // 绘制探险者
         ctx.save();
         ctx.translate(player.x, player.y);
 
-        // 阴影
         ctx.beginPath();
         ctx.ellipse(0, 12, 15, 6, 0, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(0,0,0,0.4)';
         ctx.fill();
 
-        // 身体
         ctx.beginPath();
         ctx.arc(0, 0, player.size/2, 0, Math.PI * 2);
         ctx.fillStyle = '#8b5a2b';
@@ -497,7 +470,6 @@
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // 眼睛
         ctx.beginPath();
         ctx.arc(-5, -3, 4, 0, Math.PI * 2);
         ctx.arc(5, -3, 4, 0, Math.PI * 2);
@@ -510,7 +482,6 @@
         ctx.fillStyle = '#000';
         ctx.fill();
 
-        // 嘴
         ctx.beginPath();
         ctx.ellipse(0, 5, 6, 3, 0, 0, Math.PI * 2);
         ctx.fillStyle = '#f4d35e';
@@ -525,14 +496,13 @@
         drawPlayer();
     }
 
-    // 主循环
     function gameLoop() {
         update();
         render();
         requestAnimationFrame(gameLoop);
     }
 
-    // ========== 事件监听 ==========
+    // 事件监听
     window.addEventListener('keydown', (e) => {
         if (e.key in keys) {
             keys[e.key] = true;
@@ -549,7 +519,6 @@
         }
     });
 
-    // 虚拟按键支持
     document.querySelectorAll('.d-btn').forEach(btn => {
         const key = btn.getAttribute('data-key');
         const press = (e) => { e.preventDefault(); keys[key] = true; btn.classList.add('active'); };
@@ -569,7 +538,6 @@
         }
     });
 
-    // 启动游戏
     resetGame();
     gameLoop();
 </script>

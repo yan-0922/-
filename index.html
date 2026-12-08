@@ -291,7 +291,8 @@
     
     let score = 0;
     let items = []; 
-    let player = { x: 100, y: 190, speed: 6, size: 30 };
+    const GRID = 40; // 网格尺寸，字和人都对齐到这个格子
+    let player = { x: 120, y: 200, speed: 6, size: 30 };
     const COLLECT_DIST = 35;
 
     const keys = {
@@ -329,21 +330,29 @@
 
         allChars.sort(() => Math.random() - 0.5);
 
-        const padding = 50;
+        // 网格对齐
+        const cols = Math.floor(canvas.width / GRID);
+        const rows = Math.floor(canvas.height / GRID);
+        const startX = (canvas.width - (cols - 1) * GRID) / 2;
+        const startY = (canvas.height - (rows - 1) * GRID) / 2;
+
         const placed = [];
 
         allChars.forEach((char) => {
-            let x, y, overlap;
+            let col, row, x, y, overlap;
             let attempts = 0;
             do {
-                x = padding + Math.random() * (canvas.width - padding * 2);
-                y = padding + Math.random() * (canvas.height - padding * 2);
-                overlap = placed.some(p => Math.hypot(p.x - x, p.y - y) < 45);
-                if (Math.hypot(x - 100, y - 190) < 80) overlap = true;
+                col = Math.floor(Math.random() * cols);
+                row = Math.floor(Math.random() * rows);
+                x = startX + col * GRID;
+                y = startY + row * GRID;
+                // 距离玩家出生点太近就换位置
+                overlap = placed.some(p => p.col === col && p.row === row);
+                if (Math.hypot(x - player.x, y - player.y) < 100) overlap = true;
                 attempts++;
             } while (overlap && attempts < 300);
 
-            placed.push({ x, y });
+            placed.push({ col, row });
             items.push({
                 x, y, char,
                 collected: false
@@ -361,10 +370,9 @@
         document.getElementById('nextBtn').style.display = 'none';
         
         initSlots();
+        player.x = 120;
+        player.y = 200;
         generateItems();
-        
-        player.x = 100;
-        player.y = 190;
     }
 
     // 重置
@@ -428,7 +436,7 @@
         }
     }
 
-    // 更新逻辑
+    // 更新逻辑（按网格走）
     function update() {
         if (collectedChars.length >= currentSentence.chars.length) return;
 
@@ -439,12 +447,14 @@
         if (keys.ArrowRight) dx += 1;
 
         if (dx !== 0 || dy !== 0) {
-            const len = Math.hypot(dx, dy);
-            player.x += (dx / len) * player.speed;
-            player.y += (dy / len) * player.speed;
+            // 按网格走
+            player.x = Math.round((player.x + dx * GRID) / GRID) * GRID;
+            player.y = Math.round((player.y + dy * GRID) / GRID) * GRID;
 
-            player.x = Math.max(player.size, Math.min(canvas.width - player.size, player.x));
-            player.y = Math.max(player.size, Math.min(canvas.height - player.size, player.y));
+            // 边界限制，留出半个格子的边距
+            const half = GRID / 2;
+            player.x = Math.max(half, Math.min(canvas.width - half, player.x));
+            player.y = Math.max(half, Math.min(canvas.height - half, player.y));
 
             tryCollect();
         }
@@ -474,7 +484,7 @@
             if (item.collected) return;
 
             ctx.beginPath();
-            ctx.arc(item.x, item.y, 18, 0, Math.PI * 2);
+            ctx.arc(item.x, item.y, GRID * 0.42, 0, Math.PI * 2);
             ctx.fillStyle = '#f4d35e';
             ctx.fill();
             ctx.strokeStyle = '#b38a2d';
@@ -499,7 +509,7 @@
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(0, 0, player.size/2, 0, Math.PI * 2);
+        ctx.arc(0, 0, GRID * 0.4, 0, Math.PI * 2);
         ctx.fillStyle = '#8b5a2b';
         ctx.fill();
         ctx.strokeStyle = '#4a2c13';

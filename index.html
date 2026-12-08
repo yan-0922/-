@@ -292,7 +292,7 @@
     let score = 0;
     let items = []; 
     const GRID = 40; // 网格尺寸，字和人都对齐到这个格子
-    let player = { x: 120, y: 200, speed: 6, size: 30 };
+    let player = { x: 120, y: 200, speed: 2.5, size: 30 }; // 速度调低
     const COLLECT_DIST = 35;
 
     const keys = {
@@ -436,7 +436,7 @@
         }
     }
 
-    // 更新逻辑（按网格走）
+    // 更新逻辑（平滑移动，速度更慢）
     function update() {
         if (collectedChars.length >= currentSentence.chars.length) return;
 
@@ -447,11 +447,11 @@
         if (keys.ArrowRight) dx += 1;
 
         if (dx !== 0 || dy !== 0) {
-            // 按网格走
-            player.x = Math.round((player.x + dx * GRID) / GRID) * GRID;
-            player.y = Math.round((player.y + dy * GRID) / GRID) * GRID;
+            const len = Math.hypot(dx, dy);
+            player.x += (dx / len) * player.speed;
+            player.y += (dy / len) * player.speed;
 
-            // 边界限制，留出半个格子的边距
+            // 边界限制
             const half = GRID / 2;
             player.x = Math.max(half, Math.min(canvas.width - half, player.x));
             player.y = Math.max(half, Math.min(canvas.height - half, player.y));
